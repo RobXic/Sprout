@@ -1,7 +1,7 @@
 import type { Profile } from './Profile'
 
 /** Sprout Bloom prices. Change CURRENCY to your store's currency sign. */
-export const CURRENCY = '$'
+export const CURRENCY = '฿'
 export const MONTHLY = 79
 export const YEARLY = 699
 
