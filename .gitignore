@@ -1,0 +1,12 @@
+node_modules
+dist
+dist-artifact
+.restore
+*.zip
+*.gif
+*.png
+!public/*.png
+.DS_Store
+sprout-app.html
+artifact.html
+card-designs
