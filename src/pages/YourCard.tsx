@@ -62,10 +62,10 @@ export default function YourCard() {
     setSwapping(true)
     timer.current = window.setTimeout(() => {
       const saved: CategoryId[] = profile.interests?.length ? profile.interests : CATEGORIES.map((c) => c.id)
-      const nextCat = state.surprise ? saved[Math.floor(Math.random() * saved.length)] : card.category
+      const others = saved.filter((c) => c !== card.category)
+      const nextCat = state.surprise ? (others.length ? others : saved)[Math.floor(Math.random() * (others.length ? others : saved).length)] : card.category
       // Never deal the same card again (a redraw is precious).
-      let next = drawSmart(nextCat, card.range, profile)
-      for (let i = 0; i < 12 && next.id === card.id; i++) next = drawSmart(nextCat, card.range, profile)
+      const next = drawSmart(nextCat, card.range, profile, card.id)
       // Keep the new card in this history entry, so Back and Forward show it.
       navigate(location.pathname, { replace: true, state: { ...state, activity: next.id, minutes: pickMinutes(card.range) } })
       setRound((r) => r + 1)

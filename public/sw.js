@@ -1,5 +1,5 @@
 // Sprout offline support: keeps the app's files on the phone so it opens without internet.
-const CACHE = 'sprout-v2'
+const CACHE = 'sprout-v3'
 // The folder the app lives in ('/' or '/sprout/'), so the same file works on any host.
 const BASE = new URL('./', self.location).pathname
 self.addEventListener('install', (e) => {

@@ -98,30 +98,78 @@ export function reasonFor(a: Activity, c: Context, favs: string[] = []) {
   return undefined
 }
 
-let lastSmart = ''
+/** A fair random number in [0, 1), from the browser's crypto source when there is one. */
+const fairRandom = () => {
+  try {
+    const u = new Uint32Array(1)
+    crypto.getRandomValues(u)
+    return u[0] / 2 ** 32
+  } catch {
+    return Math.random()
+  }
+}
+
 /**
- * Draws a card that fits: favourites come up more, "not for me" cards never; outdoor cards are
- * likelier when it's sunny and rarer when it rains or at night; calm cards are likelier at night.
+ * The cards already dealt from each deck (category + time range), saved on the phone so closing
+ * the app doesn't reset it. Every card in a deck comes up once before any card repeats.
  */
-export function drawSmart(category: CategoryId, range: TimeRange, p: Profile): Activity {
-  const prefs = p.cardPrefs ?? { fav: [], skip: [] }
+const SEEN_KEY = 'sprout.seen.v1'
+type Seen = Record<string, string[]>
+const loadSeen = (): Seen => {
+  try {
+    return JSON.parse(localStorage.getItem(SEEN_KEY) || '{}') as Seen
+  } catch {
+    return {}
+  }
+}
+const saveSeen = (s: Seen) => {
+  try {
+    localStorage.setItem(SEEN_KEY, JSON.stringify(s))
+  } catch {
+    /* private mode: the deck just resets next time */
+  }
+}
+let lastScene = ''
+
+/**
+ * Draws a card from a shuffled deck: no card repeats until the whole deck (26 cards) has been
+ * dealt, and the same picture isn't shown twice in a row when it can be helped. Weather and time
+ * of day only nudge the odds a little, so every card still has a real chance.
+ */
+export function drawSmart(category: CategoryId, range: TimeRange, p: Profile, avoid?: string): Activity {
+  const skip = p.cardPrefs?.skip ?? []
   const c = contextOf(p)
-  let pool = ACTIVITIES.filter((a) => a.category === category && a.range === range && !prefs.skip.includes(a.id))
-  if (!pool.length) pool = ACTIVITIES.filter((a) => a.category === category && a.range === range)
+  const key = `${category}:${range}`
+  let deck = ACTIVITIES.filter((a) => a.category === category && a.range === range && !skip.includes(a.id))
+  if (!deck.length) deck = ACTIVITIES.filter((a) => a.category === category && a.range === range)
+  const seen = loadSeen()
+  let used = (seen[key] ?? []).filter((id) => deck.some((a) => a.id === id))
+  let pool = deck.filter((a) => !used.includes(a.id) && a.id !== avoid)
+  if (!pool.length) {
+    // The deck is used up: shuffle it back in, but never re-deal the card just shown.
+    const last = avoid ?? used[used.length - 1]
+    used = []
+    pool = deck.filter((a) => a.id !== last)
+    if (!pool.length) pool = deck
+  }
+  const fresh = pool.filter((a) => a.scene !== lastScene)
+  if (fresh.length) pool = fresh
   const weight = (a: Activity) => {
-    let w = a.id === lastSmart ? 0.05 : 1
-    if (prefs.fav.includes(a.id)) w *= 3
+    let w = 1
     const out = isOutdoor(a)
-    if (c.weather === 'sunny' && out) w *= 2.5
-    if (c.weather === 'rainy') w *= out ? 0.15 : 1.6
-    if (c.part === 'night') w *= out ? 0.25 : isCalm(a) ? 2.5 : 1
-    if (c.part === 'evening' && isCalm(a)) w *= 1.6
+    if (c.weather === 'sunny' && out) w *= 1.4
+    if (c.weather === 'rainy') w *= out ? 0.6 : 1.2
+    if (c.part === 'night') w *= out ? 0.6 : isCalm(a) ? 1.3 : 1
+    if (c.part === 'evening' && isCalm(a)) w *= 1.2
     return w
   }
   const ws = pool.map(weight)
-  let r = Math.random() * ws.reduce((s, w) => s + w, 0)
+  let r = fairRandom() * ws.reduce((s, w) => s + w, 0)
   let i = 0
   while (i < pool.length - 1 && (r -= ws[i]) > 0) i++
-  lastSmart = pool[i].id
-  return pool[i]
+  const pick = pool[i]
+  seen[key] = [...used, pick.id]
+  saveSeen(seen)
+  lastScene = pick.scene
+  return pick
 }
