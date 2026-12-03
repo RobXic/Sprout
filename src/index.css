@@ -2298,8 +2298,8 @@ h2.draw-label#time-label { margin-top: 18px; }
   animation: toast-in .2s ease-out;
 }
 @media (min-width: 600px) {
-  .dev-fab { right: 24px; top: auto; bottom: 24px; height: 36px; min-width: 52px; padding: 0 12px; border: 2px solid #fff; border-radius: 99px; writing-mode: horizontal-tb; opacity: 1; }
-  .dev { left: auto; right: 24px; top: 24px; bottom: 76px; width: 330px; max-height: none; }
+  .dev-fab { right: 24px; top: calc(env(safe-area-inset-top) + 20px); bottom: auto; height: 36px; min-width: 52px; padding: 0 12px; border: 2px solid #fff; border-radius: 99px; writing-mode: horizontal-tb; opacity: 1; }
+  .dev { left: auto; right: 24px; top: calc(env(safe-area-inset-top) + 68px); bottom: 24px; width: 330px; max-height: none; }
 }
 .dev__head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .dev__head strong { color: #c3ea3b; font-size: 15px; letter-spacing: .5px; }
